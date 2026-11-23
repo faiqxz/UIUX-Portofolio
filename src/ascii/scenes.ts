@@ -134,11 +134,12 @@ function drawSmoke(grid: Grid, cx: number, from: number, ground: number, spread:
 
 /* ───────────────────────────── aurora launch (hero) ───────────────────────────── */
 
-export const auroraLaunch: SceneFactory = ({ cols: W, rows: H, images, narrow }) => {
-  const WL = Math.round(H * (narrow ? 0.84 : 0.72)); // waterline
-  const mh = narrow ? 0.55 : 1; // mountain height scale (phones keep the land low, under the copy)
-  const padX = Math.round(W * (narrow ? 0.7 : 0.78));
-  const rocket = rocketSprite(images.rocket, Math.max(10, Math.round(H * (narrow ? 0.17 : 0.3))));
+export const auroraLaunch: SceneFactory = ({ cols: W, rows: H, images, narrow, tune = {} }) => {
+  const WL = Math.round(H * (tune.waterline ?? (narrow ? 0.84 : 0.72))); // waterline
+  const mh = tune.mountains ?? (narrow ? 0.55 : 1); // mountain height scale (phones keep the land low, under the copy)
+  const padX = Math.round(W * (tune.padX ?? (narrow ? 0.7 : 0.78)));
+  const auroraY = tune.aurora ?? 0.3; // where the main curtain's bright lower edge hangs
+  const rocket = rocketSprite(images.rocket, Math.max(10, Math.round(H * (tune.rocket ?? (narrow ? 0.17 : 0.3)))));
   const padHalf = Math.round(rocket.w * 1.6 + 6);
 
   // Static land: mountains, shore, tower. Stored once; copied in every frame.
@@ -235,10 +236,10 @@ export const auroraLaunch: SceneFactory = ({ cols: W, rows: H, images, narrow })
       const rocketBottom = WL - 1 - alt;
 
       for (let x = 0; x < W; x++) {
-        edge[x] = H * 0.3 + (fbm(x * 0.012 + t * 0.03, t * 0.02, 3) - 0.5) * H * 0.34;
+        edge[x] = H * auroraY + (fbm(x * 0.012 + t * 0.03, t * 0.02, 3) - 0.5) * H * 0.34;
         height[x] = H * (0.1 + 0.22 * noise2(x * 0.05 + t * 0.12, 2.2));
         amp[x] = smooth(0.32, 0.68, fbm(x * 0.018 - t * 0.05, 7.7, 3));
-        edge2[x] = H * 0.16 + (fbm(x * 0.02 - t * 0.025, 3.3, 3) - 0.5) * H * 0.2;
+        edge2[x] = H * (auroraY - 0.14) + (fbm(x * 0.02 - t * 0.025, 3.3, 3) - 0.5) * H * 0.2;
         amp2[x] = smooth(0.45, 0.75, fbm(x * 0.025 + t * 0.04, 11.1, 3)) * 0.7;
       }
 

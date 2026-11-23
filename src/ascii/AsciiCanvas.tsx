@@ -18,6 +18,8 @@ export interface SceneSetup {
   /** Decoded images requested through the `images` prop, keyed by name. */
   images: Record<string, HTMLImageElement>;
   narrow: boolean;
+  /** Optional per-use tweaks (e.g. the LinkedIn banner); scenes fall back to their own defaults. */
+  tune?: { waterline?: number; rocket?: number; mountains?: number; padX?: number; aurora?: number };
 }
 
 export type SceneFactory = (setup: SceneSetup) => Scene;
