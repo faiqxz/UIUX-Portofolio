@@ -58,6 +58,56 @@
     shapeCache.set(key, res);
     return res;
   }
+  var CYCLE = 4400;
+  var STEP = 75;
+  function glitchAt(clock) {
+    if (clock < 0) return 0;
+    const n = Math.floor(clock / CYCLE);
+    const t = clock - n * CYCLE;
+    const burst = 250 + hash2(n, 11) * 900;
+    if (t >= burst && t < burst + 450 + hash2(n, 23) * 450) return hash2(Math.floor(clock / STEP), 5) < 0.84 ? 1 : 0;
+    const twitch = 2700 + hash2(n, 37) * 1100;
+    return t >= twitch && t < twitch + 160 ? 0.35 : 0;
+  }
+  function tear(step, force, cols, rows, glyph, chop) {
+    const r = (k) => hash2(step * 13 + k, step + k * 7);
+    const shift = new Int16Array(rows);
+    const more = force / Math.sqrt(chop);
+    const slices = Math.round((3 + r(1) * 5) * more);
+    for (let k = 0; k < slices; k++) {
+      const y0 = Math.floor(r(10 + k) * rows);
+      const tall = 1 + Math.floor(r(30 + k) ** 2 * rows * 0.09 * chop);
+      const far = Math.round((1 + r(50 + k) ** 1.6 * cols * 0.13 * chop) * (r(70 + k) < 0.5 ? -1 : 1) * (0.4 + 0.6 * force));
+      shift.fill(far, y0, Math.min(rows, y0 + tall));
+    }
+    const blocks = [];
+    const count = Math.round((1 + r(2) * 4) * more);
+    const busy = new Uint8Array(rows);
+    for (let k = 0; k < count; k++) {
+      let x0 = 0;
+      let y0 = 0;
+      let found = false;
+      for (let t = 0; t < 8 && !found; t++) {
+        x0 = Math.floor(r(90 + k + t * 200) * cols * 0.85);
+        y0 = Math.floor(r(110 + k + t * 200) * rows);
+        found = glyph[y0 * cols + x0] > 0 && glyph[y0 * cols + Math.min(cols - 1, x0 + 2)] > 0;
+      }
+      if (!found) continue;
+      blocks.push({ x0, y0, x1: x0 + 3 + Math.floor(r(130 + k) * cols * 0.22 * chop), y1: y0 + 1 + Math.floor(r(150 + k) ** 2 * rows * 0.045 * chop), kind: Math.floor(r(170 + k) * 3) });
+      const b = blocks[blocks.length - 1];
+      busy.fill(1, b.y0, Math.min(rows, b.y1));
+    }
+    const split = new Uint8Array(rows);
+    if (r(3) < 0.5 * force) {
+      if (chop === 1) split.fill(1 + Math.round(r(4)));
+      else
+        for (let k = 0; k < 4; k++) {
+          const y0 = Math.floor(r(190 + k) * rows);
+          split.fill(1, y0, Math.min(rows, y0 + 2 + Math.floor(r(210 + k) * rows * 0.16 * chop)));
+        }
+    }
+    return { shift, blocks, busy, split };
+  }
   var GlyphField = class {
     constructor(canvas, o) {
       this.canvas = canvas;
@@ -167,7 +217,7 @@
       }
       const atlas = document.createElement("canvas");
       atlas.width = CHARS.length * this.w;
-      atlas.height = L * this.h;
+      atlas.height = (L + 3) * this.h;
       const a = atlas.getContext("2d");
       a.font = `${weight} ${this.h * 0.98}px ${FONT}`;
       a.textAlign = "center";
@@ -184,6 +234,19 @@
         }
         for (let c = 1; c < CHARS.length; c++) a.fillText(CHARS[c], (c + 0.5) * this.w, (l + 0.53) * this.h);
       }
+      const strong = inks[inks.length - 1];
+      const [near, far] = this.o.split ?? [strong, strong];
+      for (const [l, colour] of [[L, near], [L + 1, far]]) {
+        a.fillStyle = colour;
+        a.globalAlpha = 0.28;
+        a.fillRect(0, l * this.h, atlas.width, this.h);
+        a.globalAlpha = 1;
+        for (let c = 1; c < CHARS.length; c++) a.fillText(CHARS[c], (c + 0.5) * this.w, (l + 0.53) * this.h);
+      }
+      a.fillStyle = inks[Math.min(3, inks.length - 1)];
+      a.fillRect(0, (L + 2) * this.h, atlas.width, this.h);
+      a.globalCompositeOperation = "destination-out";
+      for (let c = 1; c < CHARS.length; c++) a.fillText(CHARS[c], (c + 0.5) * this.w, (L + 2.53) * this.h);
       this.atlas = atlas;
     }
     /** Draw one frame. Returns true while something is still moving on its own (the carving). */
@@ -193,19 +256,49 @@
       const L = LEVELS;
       const tick = Math.floor((clock < 0 ? 0 : clock) / 110);
       const carving = age < 2300;
-      const PASS = 5200;
-      const ph = clock >= 0 && !carving ? clock % 11e3 / PASS : 2;
-      const head = ph <= 1 ? ph * 1.24 - 0.12 : -9;
+      const force = carving ? 0 : glitchAt(clock);
+      const step = Math.floor(clock / STEP);
+      const torn = force ? tear(step, force, cols, rows, glyph, this.o.chop ?? 1) : null;
       const px = pointer ? pointer.x / this.cellW : -1e4;
       const py = pointer ? pointer.y / this.cellH : -1e4;
       const asp = this.cellH / this.cellW;
       const R = 46 / this.cellW;
       for (let y = 0; y < rows; y++) {
         const dyy = (y - py) * asp;
+        const line = y * cols;
+        const off = torn ? torn.shift[y] : 0;
+        const apart = off ? 1 + (Math.abs(off) >> 2) : torn ? torn.split[y] : 0;
+        const hit = torn ? torn.busy[y] : 0;
         for (let x = 0; x < cols; x++) {
           const i = y * cols + x;
           let gi = glyph[i];
           let li = level[i];
+          if (apart) {
+            const sx = x - off;
+            gi = sx >= 0 && sx < cols ? glyph[line + sx] : 0;
+            li = gi ? level[line + sx] : 0;
+            if (!gi) {
+              const l = sx - apart;
+              const r = sx + apart;
+              if (l >= 0 && l < cols && glyph[line + l]) {
+                gi = glyph[line + l];
+                li = L;
+              } else if (r >= 0 && r < cols && glyph[line + r]) {
+                gi = glyph[line + r];
+                li = L + 1;
+              }
+            }
+          }
+          if (hit) {
+            for (const b of torn.blocks) {
+              if (x < b.x0 || x >= b.x1 || y < b.y0 || y >= b.y1) continue;
+              if (b.kind === 2) gi = 0;
+              else if (gi || b.kind === 1) {
+                gi = LETTER_IDX[hash2(x + step, y + step * 3) * 24 | 0];
+                li = b.kind === 1 ? L + 2 : Math.max(li, L - 3);
+              }
+            }
+          }
           if (carving && age < born[i] + 260) {
             const left = born[i] + 260 - age;
             if (left > 260) {
@@ -220,13 +313,9 @@
             const d2 = dx * dx + dyy * dyy;
             if (d2 < R * R && Math.sqrt(d2) / R < 0.55 + seed[i] * 0.45) {
               gi = LETTER_IDX[(seed[i] * 977 + tick * (1 + seed[i] * 3)) % 24 | 0];
-            } else if (head > -1) {
-              const p = x / cols * 0.55 + y / rows * 0.45;
-              const k = Math.abs(p - head) / 0.055;
-              if (k < 1 && seed[i] > k * 0.9) gi = LETTER_IDX[(seed[i] * 977 + tick * (1 + seed[i] * 2)) % 24 | 0];
             }
           }
-          const key = gi ? gi * L + li + 1 : 0;
+          const key = gi ? gi * (L + 3) + li + 1 : 0;
           if (prev[i] === key) continue;
           prev[i] = key;
           ctx.clearRect(x * w, y * h, w, h);
@@ -256,11 +345,11 @@
   (async () => {
     await Promise.all([document.fonts.load(`500 16px ${FONT}`, "ABC"), document.fonts.load(`500 16px ${FONT}`, "\u0391\u0392\u0393")]);
     await document.fonts.ready;
-    const img = await loadImage("../public/images/statues/athena.webp");
+    const img = await loadImage("../public/images/statues/poseidon.webp");
     const canvas = document.querySelector("canvas");
-    const w = 520;
+    const w = 460;
     const h = w * img.naturalHeight / img.naturalWidth;
-    const f = new GlyphField(canvas, { size: 7, inks: ["#8fa8d8", "#5f80c6", "#2f55ac", "#17409b", "#0c2560"], wash: 0.55, gamma: 0.9, black: 0.06, white: 0.8 });
+    const f = new GlyphField(canvas, { size: 5, inks: ["#8fa8d8", "#5f80c6", "#2f55ac", "#17409b", "#0c2560"], wash: 0.55, gamma: 0.9, black: 0.06, white: 0.8 });
     f.build(w, h, 2, (g) => g.drawImage(img, 0, 0, w, h));
     f.frame({ age: Infinity, clock: -1, pointer: null });
     document.body.dataset.ready = "1";

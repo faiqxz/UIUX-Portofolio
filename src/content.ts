@@ -333,16 +333,25 @@ export const PROJECTS: Project[] = [
 export const EXPERIENCE = [
   {
     role: "Frontend Developer",
-    company: "RS UMMI (Electronic Medical Record System)",
+    company: "RS UMMI (medical records and SIMRS)",
     period: "Aug 2026 - present",
-    description: "Designed and developed enterprise EMR clinical forms (Discharge Planning RM 16.F, Inpatient Obstetric Initial Assessment) in CodeIgniter 3 and Bootstrap. Engineered a custom @media print layout engine with side-by-side signature alignment and page-break control.",
-    metrics: "Digitized 3 core clinical forms; reduced print layout rendering bugs to 0%."
+    description: "Design and slice the hospital's electronic medical record forms, from discharge planning to obstetric assessments, in CodeIgniter 3 and Bootstrap, with a custom print layout engine for signatures and page breaks. Also design and build pages for the main hospital management system (SIMRS) in Laravel and Livewire, including master data, accounting and fixed assets.",
+    metrics: "Designed and sliced 200+ medical record forms."
+  },
+  {
+    role: "UI/UX Designer",
+    company: "RS UMMI (One Learning Ecosystem, LMS)",
+    period: "Dec 2026 - present",
+    description: "Designing a learning platform that gives students, teachers and parents one portal, starting with vocational schools. Mobile first, now extending to web: the design system, the flows for each role and a clickable Figma prototype.",
+    metrics: "In progress: 370+ screens designed so far, across 7 roles.",
+    link: "#work/lms-ummi",
+    linkLabel: "See the LMS case study"
   },
   {
     role: "Property Manager & Designer",
     company: "Kos Nyaman",
     period: "Sep 2024 - present",
-    description: "Built and deployed a responsive property rental platform using AI-native design systems in a React stack (published). Developing an occupancy dashboard integrating Firebase and LLM chatbot assistants for customer support(under development).",
+    description: "Built and deployed a responsive property rental platform using AI-native design systems in a React stack (published). Developing an occupancy dashboard integrating Firebase and LLM chatbot assistants for customer support (under development).",
     metrics: "Launched web platform; reduced tenant onboarding inquiries by 35% through dynamic FAQs.",
     link: "https://kos-nyaman.vercel.app/"
   },
@@ -430,6 +439,12 @@ export const PUBLICATIONS = [
     link: "https://ejournal.univrab.ac.id/index.php/rabit"
   },
   {
+    title: "Applying Artificial Intelligence to Website Design as Innovative Learning Media",
+    journal: "Jurnal Pembelajaran Pemberdayaan Masyarakat (JP2M)",
+    date: "Nov 2025",
+    link: "https://riset.unisma.ac.id/index.php/JP2M/article/view/24377"
+  },
+  {
     title: "Detecting User Sentiment of Application X Towards the Free Lunch Work Program Using LSTM",
     journal: "JATI (Jurnal Teknologi dan Informasi)",
     date: "May 2025",
@@ -469,11 +484,12 @@ export const LINKS = {
   linkedin: "https://www.linkedin.com/in/alikhsanfaiq/",
   github: "https://github.com/faiqxz",
   resume: "https://drive.google.com/drive/folders/19sAP-y6eZ6nVmynZCHuWvek-VLisyvfa",
-  portrait: `${BASE}images/al-ikhsan-faiq.jpg`
+  portrait: `${BASE}images/al-ikhsan-faiq.jpg`,
+  portraitLarge: `${BASE}images/al-ikhsan-faiq-large.webp`
 };
 
 export const STATUES = {
-  athena: `${BASE}images/statues/athena.webp`,
+  poseidon: `${BASE}images/statues/poseidon.webp`,
   medusa: `${BASE}images/statues/medusa.webp`,
-  zeus: `${BASE}images/statues/zeus.webp`
+  david: `${BASE}images/statues/david.webp`
 };
