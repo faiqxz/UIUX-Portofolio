@@ -21,6 +21,7 @@ Open to full-time roles, freelance projects and collaborations in UI/UX design, 
 
 ## Selected projects
 
+- LMS SMK UMMI: learning portal for a vocational school in Bogor, with lessons, assignments, grades and the calendar behind one account, designed for low-end Android phones first.
 - Clairo: AI-native learning management platform for Kurikulum Merdeka with teacher approval gates, 14 Gemini AI functions and an interactive video studio (React 19, Firebase).
 - Yappy: AI-native language learning app with conversational scenarios and voice interfaces; 3rd place, National UI/UX Design Competition, SI FEST 2024.
 - Neurofit: workout logging app with progressive overload tracking and muscle analytics, validated with Maze.
@@ -28,6 +29,7 @@ Open to full-time roles, freelance projects and collaborations in UI/UX design, 
 - FitMart: combined e-commerce and workout tracking app.
 - Travelin: flight and lodging booking app with a simple reschedule and refund flow (GDGoC challenge).
 - UNSRI GO: campus app for Universitas Sriwijaya students (course registration, shuttle tracking, exam schedules).
+- Kos Nyaman: responsive property rental site in React (https://kos-nyaman.vercel.app/).
 
 ## Education, awards and publications
 

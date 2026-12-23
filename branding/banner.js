@@ -637,7 +637,7 @@
     await document.fonts.load('96px "Anton"');
     await document.fonts.load('700 16px "JetBrains Mono"');
     await document.fonts.ready;
-    const rocket = await loadImg("../public/images/rocket-hero.webp").catch(() => void 0);
+    const rocket = await loadImg("rocket-hero.webp").catch(() => void 0);
     const sceneCanvas = document.getElementById("scene");
     drawScene(sceneCanvas, rocket, T);
     window.__frame = (t) => drawScene(sceneCanvas, rocket, t);

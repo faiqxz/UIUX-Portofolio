@@ -4,8 +4,8 @@
   Bundled to banner.js (see the render notes in linkedin-banner.html). ?t=<seconds> picks the
   aurora frame.
 */
-import { AsciiRenderer, Grid, clamp01, hexToRgb, noise2 } from "../src/ascii/engine.ts";
-import { auroraLaunch } from "../src/ascii/scenes.ts";
+import { AsciiRenderer, Grid, clamp01, hexToRgb, noise2 } from "./ascii/engine.ts";
+import { auroraLaunch } from "./ascii/scenes.ts";
 
 const T = parseFloat(new URLSearchParams(location.search).get("t") ?? "24");
 const DPR = window.devicePixelRatio || 1;
@@ -99,7 +99,7 @@ async function main() {
   await document.fonts.load('96px "Anton"');
   await document.fonts.load('700 16px "JetBrains Mono"');
   await document.fonts.ready;
-  const rocket = await loadImg("../public/images/rocket-hero.webp").catch(() => undefined);
+  const rocket = await loadImg("rocket-hero.webp").catch(() => undefined);
   const sceneCanvas = document.getElementById("scene") as HTMLCanvasElement;
   drawScene(sceneCanvas, rocket, T);
   // for picking a frame: __frame(t) redraws the aurora at another moment

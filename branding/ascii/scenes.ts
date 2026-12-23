@@ -1,6 +1,6 @@
 /*
   Original ASCII scenes for the portfolio (all procedural; the rocket is sampled from the
-  Blender render in public/images/rocket-hero.webp).
+  Blender render in branding/rocket-hero.webp).
 
   - auroraLaunch: night sky with aurora curtains over two mountain ranges and a still lake;
     a rocket waits on a launch tower on the right shore and lifts off as you scroll the hero.
@@ -8,7 +8,23 @@
   - field: a quiet dotted field that ripples around the pointer (section background).
 */
 import { CellSprite, G, Grid, RGB, clamp01, fbm, hash2, mixc, noise2, rgb, sampleImage, smooth } from "./engine.ts";
-import type { SceneFactory } from "./AsciiCanvas.tsx";
+
+interface SceneInput {
+  /** 0..1, how far the launch is. */
+  progress: number;
+  pointer: { x: number; y: number } | null;
+}
+interface Scene {
+  draw(grid: Grid, t: number, input: SceneInput): void;
+}
+interface SceneSetup {
+  cols: number;
+  rows: number;
+  images: Record<string, HTMLImageElement>;
+  narrow: boolean;
+  tune?: { waterline?: number; rocket?: number; mountains?: number; padX?: number; aurora?: number };
+}
+export type SceneFactory = (setup: SceneSetup) => Scene;
 
 const C = {
   void: rgb("#070b16"),
