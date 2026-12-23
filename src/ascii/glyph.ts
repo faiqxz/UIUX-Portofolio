@@ -11,7 +11,7 @@
 
 /** Latin, Greek and punctuation, all present in JetBrains Mono. */
 export const CHARS = " .·':,;-_~\"^/\\|()<>+=*!ιτγλνυοσςρκχπηαδθφψωξζcrsvxzLJΓΛΤΥΙΠΝΗΜΑΔΟΘΞΣΦΨΩΚΧΕΒΡΖ#%&@80";
-/** What a cell shows while it is being carved, touched or passed by the wave. */
+/** What a cell shows while it is being carved, touched or glitching. */
 const LETTERS = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ";
 const LETTER_IDX = Array.from(LETTERS, ch => CHARS.indexOf(ch));
 /** Characters used for flat areas, where the shape doesn't matter and an even texture of letters looks best. */
@@ -88,6 +88,10 @@ export interface FieldOptions {
   weight?: number;
   /** Ink colours from faint to full, spread over LEVELS strengths. */
   inks: string[];
+  /** Glitch colours: the two fringes of the colour split. */
+  split?: [string, string];
+  /** Size of the pieces a glitch breaks off: 1 is normal, less means smaller pieces and a few more of them. */
+  chop?: number;
   /** How strongly a cell is also washed with its ink, behind the letter (0..1). Carries the half-tones. */
   wash?: number;
   /** Densities below / above these become bare / full ink. */
@@ -100,9 +104,77 @@ export interface FieldOptions {
 export interface FrameInput {
   /** ms since the picture first came into view, or Infinity for the finished picture. */
   age: number;
-  /** ms clock for the slow wave; negative turns the wave off. */
+  /** ms clock for the glitches; negative turns them off. */
   clock: number;
   pointer: { x: number; y: number } | null;
+}
+
+/* ── the glitch: a short burst every few seconds, and a small twitch in between ── */
+
+const CYCLE = 4400;
+const STEP = 75;
+
+/** How hard the picture glitches at this moment, 0 (not at all) to 1. */
+export function glitchAt(clock: number) {
+  if (clock < 0) return 0;
+  const n = Math.floor(clock / CYCLE);
+  const t = clock - n * CYCLE;
+  const burst = 250 + hash2(n, 11) * 900;
+  // a burst stutters: now and then the clean picture shows through for a step
+  if (t >= burst && t < burst + 450 + hash2(n, 23) * 450) return hash2(Math.floor(clock / STEP), 5) < 0.84 ? 1 : 0;
+  const twitch = 2700 + hash2(n, 37) * 1100;
+  return t >= twitch && t < twitch + 160 ? 0.35 : 0;
+}
+
+interface Block {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  /** 0 scrambled letters, 1 cut out of solid ink, 2 missing */
+  kind: number;
+}
+
+/** What is torn, and how far, during one step. Blocks start on the picture itself, never in the empty space around it. */
+function tear(step: number, force: number, cols: number, rows: number, glyph: Uint8Array, chop: number) {
+  const r = (k: number) => hash2(step * 13 + k, step + k * 7);
+  const shift = new Int16Array(rows);
+  const more = force / Math.sqrt(chop);
+  const slices = Math.round((3 + r(1) * 5) * more);
+  for (let k = 0; k < slices; k++) {
+    const y0 = Math.floor(r(10 + k) * rows);
+    const tall = 1 + Math.floor(r(30 + k) ** 2 * rows * 0.09 * chop);
+    const far = Math.round((1 + r(50 + k) ** 1.6 * cols * 0.13 * chop) * (r(70 + k) < 0.5 ? -1 : 1) * (0.4 + 0.6 * force));
+    shift.fill(far, y0, Math.min(rows, y0 + tall));
+  }
+  const blocks: Block[] = [];
+  const count = Math.round((1 + r(2) * 4) * more);
+  const busy = new Uint8Array(rows); // rows with a block in them
+  for (let k = 0; k < count; k++) {
+    let x0 = 0;
+    let y0 = 0;
+    let found = false;
+    for (let t = 0; t < 8 && !found; t++) {
+      x0 = Math.floor(r(90 + k + t * 200) * cols * 0.85);
+      y0 = Math.floor(r(110 + k + t * 200) * rows);
+      found = glyph[y0 * cols + x0] > 0 && glyph[y0 * cols + Math.min(cols - 1, x0 + 2)] > 0;
+    }
+    if (!found) continue;
+    blocks.push({ x0, y0, x1: x0 + 3 + Math.floor(r(130 + k) * cols * 0.22 * chop), y1: y0 + 1 + Math.floor(r(150 + k) ** 2 * rows * 0.045 * chop), kind: Math.floor(r(170 + k) * 3) });
+    const b = blocks[blocks.length - 1];
+    busy.fill(1, b.y0, Math.min(rows, b.y1));
+  }
+  // for some of the steps the colours come apart too: over the whole picture, or only in a few bands when the pieces are small
+  const split = new Uint8Array(rows);
+  if (r(3) < 0.5 * force) {
+    if (chop === 1) split.fill(1 + Math.round(r(4)));
+    else
+      for (let k = 0; k < 4; k++) {
+        const y0 = Math.floor(r(190 + k) * rows);
+        split.fill(1, y0, Math.min(rows, y0 + 2 + Math.floor(r(210 + k) * rows * 0.16 * chop)));
+      }
+  }
+  return { shift, blocks, busy, split };
 }
 
 export class GlyphField {
@@ -227,7 +299,7 @@ export class GlyphField {
     // atlas: one row per ink strength, the wash behind the letter included
     const atlas = document.createElement("canvas");
     atlas.width = CHARS.length * this.w;
-    atlas.height = L * this.h;
+    atlas.height = (L + 3) * this.h; // and three more rows for the glitch
     const a = atlas.getContext("2d")!;
     a.font = `${weight} ${this.h * 0.98}px ${FONT}`;
     a.textAlign = "center";
@@ -244,6 +316,19 @@ export class GlyphField {
       }
       for (let c = 1; c < CHARS.length; c++) a.fillText(CHARS[c], (c + 0.5) * this.w, (l + 0.53) * this.h);
     }
+    const strong = inks[inks.length - 1];
+    const [near, far] = this.o.split ?? [strong, strong];
+    for (const [l, colour] of [[L, near], [L + 1, far]] as [number, string][]) {
+      a.fillStyle = colour;
+      a.globalAlpha = 0.28;
+      a.fillRect(0, l * this.h, atlas.width, this.h);
+      a.globalAlpha = 1;
+      for (let c = 1; c < CHARS.length; c++) a.fillText(CHARS[c], (c + 0.5) * this.w, (l + 0.53) * this.h);
+    }
+    a.fillStyle = inks[Math.min(3, inks.length - 1)];
+    a.fillRect(0, (L + 2) * this.h, atlas.width, this.h);
+    a.globalCompositeOperation = "destination-out";
+    for (let c = 1; c < CHARS.length; c++) a.fillText(CHARS[c], (c + 0.5) * this.w, (L + 2.53) * this.h);
     this.atlas = atlas;
   }
 
@@ -254,20 +339,50 @@ export class GlyphField {
     const L = LEVELS;
     const tick = Math.floor((clock < 0 ? 0 : clock) / 110);
     const carving = age < 2300;
-    // the wave: a slanted band that crosses every 11 s and turns the picture into plain letters for a moment
-    const PASS = 5200;
-    const ph = clock >= 0 && !carving ? (clock % 11000) / PASS : 2;
-    const head = ph <= 1 ? ph * 1.24 - 0.12 : -9;
+    const force = carving ? 0 : glitchAt(clock);
+    const step = Math.floor(clock / STEP);
+    const torn = force ? tear(step, force, cols, rows, glyph, this.o.chop ?? 1) : null;
     const px = pointer ? pointer.x / this.cellW : -1e4;
     const py = pointer ? pointer.y / this.cellH : -1e4;
     const asp = this.cellH / this.cellW;
     const R = 46 / this.cellW;
     for (let y = 0; y < rows; y++) {
       const dyy = (y - py) * asp;
+      const line = y * cols;
+      const off = torn ? torn.shift[y] : 0;
+      const apart = off ? 1 + (Math.abs(off) >> 2) : torn ? torn.split[y] : 0;
+      const hit = torn ? torn.busy[y] : 0;
       for (let x = 0; x < cols; x++) {
         const i = y * cols + x;
         let gi = glyph[i];
         let li = level[i];
+        if (apart) {
+          const sx = x - off;
+          gi = sx >= 0 && sx < cols ? glyph[line + sx] : 0;
+          li = gi ? level[line + sx] : 0;
+          if (!gi) {
+            // the two colours show where the picture has moved away from itself
+            const l = sx - apart;
+            const r = sx + apart;
+            if (l >= 0 && l < cols && glyph[line + l]) {
+              gi = glyph[line + l];
+              li = L;
+            } else if (r >= 0 && r < cols && glyph[line + r]) {
+              gi = glyph[line + r];
+              li = L + 1;
+            }
+          }
+        }
+        if (hit) {
+          for (const b of torn!.blocks) {
+            if (x < b.x0 || x >= b.x1 || y < b.y0 || y >= b.y1) continue;
+            if (b.kind === 2) gi = 0;
+            else if (gi || b.kind === 1) {
+              gi = LETTER_IDX[(hash2(x + step, y + step * 3) * 24) | 0];
+              li = b.kind === 1 ? L + 2 : Math.max(li, L - 3);
+            }
+          }
+        }
         if (carving && age < born[i] + 260) {
           const left = born[i] + 260 - age;
           if (left > 260) {
@@ -283,13 +398,9 @@ export class GlyphField {
           const d2 = dx * dx + dyy * dyy;
           if (d2 < R * R && Math.sqrt(d2) / R < 0.55 + seed[i] * 0.45) {
             gi = LETTER_IDX[(seed[i] * 977 + tick * (1 + seed[i] * 3)) % 24 | 0];
-          } else if (head > -1) {
-            const p = (x / cols) * 0.55 + (y / rows) * 0.45;
-            const k = Math.abs(p - head) / 0.055;
-            if (k < 1 && seed[i] > k * 0.9) gi = LETTER_IDX[(seed[i] * 977 + tick * (1 + seed[i] * 2)) % 24 | 0];
           }
         }
-        const key = gi ? gi * L + li + 1 : 0;
+        const key = gi ? gi * (L + 3) + li + 1 : 0;
         if (prev[i] === key) continue;
         prev[i] = key;
         ctx.clearRect(x * w, y * h, w, h);

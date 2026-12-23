@@ -13,7 +13,8 @@ Open to full-time roles, freelance projects and collaborations in UI/UX design, 
 
 ## Experience
 
-- Frontend Developer, RS UMMI Electronic Medical Record System (Aug 2026 to present): designed and built enterprise EMR clinical forms in CodeIgniter 3 and Bootstrap, including a custom print layout engine.
+- Frontend Developer, RS UMMI, Bogor (Aug 2026 to present): designed and sliced 200+ electronic medical record forms in CodeIgniter 3 and Bootstrap, including a custom print layout engine; also designs and builds pages for the main hospital management system (SIMRS) in Laravel and Livewire.
+- UI/UX Designer, RS UMMI, Bogor (Dec 2026 to present): designing One Learning Ecosystem, a mobile-first learning platform for students, teachers and parents, starting with vocational schools; 370+ Figma screens so far across 7 roles.
 - Property Manager & Designer, Kos Nyaman (Sep 2024 to present): built and deployed a responsive property rental platform in React (https://kos-nyaman.vercel.app/); developing an occupancy dashboard with Firebase and an LLM support chatbot.
 - Community Service Lead, Website Design Training, LPPM Universitas Sriwijaya (Aug to Oct 2025): taught 20+ teachers to build educational web interfaces with AI-assisted UI tools.
 - Lab Assistant, Computer Networking Lab, Universitas Sriwijaya (Aug 2024 to Mar 2025).
@@ -38,6 +39,7 @@ Open to full-time roles, freelance projects and collaborations in UI/UX design, 
 - Finalist, Web Code Design, IFFEST 2024, Universitas Sriwijaya.
 - English: EF SET C2 Proficient, IELTS 6.5.
 - "Hybrid Fine-Tuning of IndoBERT and Ensemble TF-IDF Logistic Regression for Sentiment Analysis of Zalora App Reviews", Rabit: Jurnal Teknologi dan Sistem Informasi Univrab (Jan 2026).
+- "Applying Artificial Intelligence to Website Design as Innovative Learning Media", Jurnal Pembelajaran Pemberdayaan Masyarakat (JP2M) (Nov 2025).
 - "Detecting User Sentiment of Application X Towards the Free Lunch Work Program Using LSTM", JATI (Jurnal Teknologi dan Informasi) (May 2025).
 
 ## Links

@@ -118,6 +118,18 @@ html.js .glyph-photo[data-shown] img { opacity: 1; transition-delay: 0s; }
   .glyph-photo[data-shown]:hover .glyph-art { clip-path: inset(0); transition-duration: 0.6s; }
 }
 
+/* The portrait, and its large view */
+.portrait { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; background: var(--color-slab); cursor: pointer; }
+.portrait img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s var(--ease); }
+@media (hover: hover) { .portrait:hover img { transform: scale(1.04); } }
+.portrait span { position: absolute; right: 6px; bottom: 6px; padding: 3px 8px; background: var(--color-aegean); color: #fff; font-size: 0.8125rem; border-radius: 2px; }
+.portrait-view { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 73px 16px 0; background: #fff; cursor: pointer; animation: portrait-in 0.3s ease both; }
+.portrait-view[data-out] { opacity: 0; transition: opacity 0.2s ease; animation: none; }
+.portrait-view__name { font-family: var(--font-display); font-size: 1.125rem; }
+.portrait-view__stage { width: min(100%, 100dvh - 73px - 48px, 900px); aspect-ratio: 1; transform-origin: 0 0; background-size: cover; }
+.portrait-view__stage img { display: block; width: 100%; height: 100%; }
+@keyframes portrait-in { from { background: rgba(255, 255, 255, 0); } }
+
 /* ───────── iPhone ───────── */
 
 .phone { display: block; container-type: inline-size; }
@@ -190,6 +202,9 @@ html:not(.js) :is(.panel__tile, .panel__hit, .panel__close, .viewer, .gate) { di
 html.js body { overflow-x: hidden; }
 html.js .frieze {
   --strip: clamp(100px, 7.6vw, 116px);
+  /* width of Poseidon: a little narrower than his panel, and his crown stays clear of the tagline */
+  --sea: calc(0.88 * min(36vw, 73vh, max((36vw - 205px) / 0.65, 57.5vh)));
+  --sea-top: max(8px, calc(100dvh - var(--sea) * 1.538));
   --lower: calc(max(100dvh, 600px) * 0.44); /* height of the lower row of panels */
   --row: 84px;
   --w: calc(100% - 3px);
@@ -281,17 +296,19 @@ html.js .panel__tile { position: absolute; inset: 0; }
 .panel--work .tile__lead { top: 22px; right: var(--pad); left: auto; max-width: 30ch; text-align: right; }
 .panel--contact .tile__lead { top: calc(20px + 24px + 1.04 * clamp(1.5rem, 2.25vw, 2.25rem) + 8px); color: var(--color-foam); }
 .tile__list, .tile__foot { position: absolute; z-index: 1; left: var(--pad); top: calc(20px + 24px + 1.04 * clamp(1.5rem, 2.25vw, 2.25rem) + 12px); font-size: 1rem; line-height: 1.45; color: var(--color-stone); }
-.tile__note { position: absolute; z-index: 1; left: var(--pad); bottom: 21vh; font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.5; color: var(--color-stone); }
+.tile__note { position: absolute; z-index: 1; left: var(--pad); top: calc(var(--sea-top) + var(--sea) * 0.5); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.5; color: var(--color-stone); }
 
 html.js .numeral { position: absolute; right: 14px; bottom: 14px; width: 15vw; height: min(17vw, calc(var(--lower) - 160px)); }
 html.js .panel--skills .numeral { height: min(17vw, calc(var(--lower) * 1.27 - 190px)); }
 html.js .laurel { position: absolute; right: 10px; bottom: 6px; width: min(18vw, calc(var(--lower) - 134px)); aspect-ratio: 1; }
 
 .statue { position: absolute; transition: transform var(--grow) var(--ease), opacity 0.4s; }
-.statue--athena { right: 0; bottom: 0; width: min(34vw, 55vh); aspect-ratio: 1250 / 1700; }
-.panel--about[data-state="strip"] .statue--athena { transform: translateX(calc(50% - var(--strip) / 2)); }
-.statue--zeus { left: 50%; bottom: -10px; width: min(18vw, calc((var(--lower) - 108px) * 0.85)); aspect-ratio: 630 / 740; transform: translateX(-50%); }
-.panel--contact[data-state="open"] .statue--zeus { opacity: 0; transition-duration: var(--grow), 0.15s; }
+/* his letters fill the whole width of the tile, he himself stands at the right of it, --sea wide */
+.statue--poseidon { right: 0; top: var(--sea-top); width: 36vw; height: calc(var(--sea) * 1.538); transform-origin: 100% 100%; }
+html.js .panel--about[data-state="open"] .statue--poseidon { transform: scale(0.86); }
+.panel--about[data-state="strip"] .statue--poseidon { transform: translateX(calc(var(--sea) * 0.542 - var(--strip) / 2)); } /* his face */
+.statue--david { left: 50%; bottom: -10px; width: min(18vw, calc((var(--lower) - 108px) * 0.85)); aspect-ratio: 630 / 740; transform: translateX(-50%); }
+.panel--contact[data-state="open"] .statue--david { opacity: 0; transition-duration: var(--grow), 0.15s; }
 :is(.panel--skills, .panel--experience, .panel--recognition)[data-state="open"] .glyph-art { opacity: 0; transition: opacity 0.15s; }
 :is(.panel--skills, .panel--experience, .panel--recognition) .panel__tile .glyph-art { transition: transform var(--grow) var(--ease), opacity 0.4s; }
 
@@ -353,7 +370,7 @@ html.js .panel[data-state="open"] .word--mark::after { transform: none; transiti
 
 /* ── About ── */
 .about { max-width: 620px; }
-html.js .about { max-width: min(620px, calc(100% - min(34vw, 55vh) * 0.72)); }
+html.js .about { max-width: min(620px, calc(100% - var(--sea) * 0.82)); }
 .about > * + * { margin-top: 28px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .facts { display: grid; grid-template-columns: 180px 1fr; gap: 28px; align-items: start; padding-top: 28px; border-top: 1px solid var(--color-vein); }
@@ -398,19 +415,23 @@ dt { font-size: 0.875rem; color: var(--color-stone); }
 /* ── Experience ── */
 .jobs { border-top: 1px solid var(--color-vein); }
 .jobs li { border-bottom: 1px solid var(--color-vein); }
-.jobs h3 button { display: grid; grid-template-columns: 1.15fr 1fr 190px; gap: 4px 28px; align-items: baseline; width: 100%; padding: 18px 0; text-align: left; }
+.jobs h3 button { position: relative; display: grid; grid-template-columns: 1.15fr 1fr 190px; gap: 4px 28px; align-items: baseline; width: 100%; padding: 18px 40px 18px 0; text-align: left; cursor: pointer; }
+/* a plus that turns into a minus: there is more inside */
+.jobs h3 button::after { content: ""; position: absolute; right: 2px; top: 25px; width: 15px; height: 15px; color: var(--color-aegean); background: linear-gradient(currentColor 0 0) center / 15px 1.5px no-repeat, linear-gradient(currentColor 0 0) center / 1.5px 15px no-repeat; transition: background-size 0.45s var(--ease); }
+.jobs li[data-open] h3 button::after { background-size: 15px 1.5px, 1.5px 0; }
 .jobs h3 button:focus-visible { outline-offset: -2px; }
 .jobs__role { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; }
 .jobs__org, .jobs__when { color: var(--color-stone); }
 .jobs__when { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.jobs h3 button:hover .jobs__role { color: var(--color-aegean); }
-.jobs__more { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.6s var(--ease); }
-.jobs__more > div { overflow: hidden; }
-.jobs__more > div > * { margin-bottom: 14px; max-width: 72ch; }
-.jobs__more > div > :last-child { margin-bottom: 26px; }
+.jobs__role { transition: color 0.3s ease; }
+.jobs li:hover .jobs__role { color: var(--color-aegean); }
+.jobs__more { overflow: hidden; }
+.jobs__more > div { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px 28px; align-content: start; min-height: var(--fold, 0px); padding: 2px 40px 28px 0; transition: none; } /* its height is measured in script, so it must never lag behind */
+.jobs__more > div > div { display: grid; gap: 10px; align-content: start; }
+.jobs__more .prose { max-width: 72ch; }
 .jobs__result { color: var(--color-ink); font-weight: 500; }
-html.js .jobs li:not([data-open]) .jobs__more { grid-template-rows: 0fr; }
-html.js .jobs li:not([data-open]) .jobs__more > div { visibility: hidden; transition: visibility 0s 0.4s; }
+html.js .jobs li:not([data-open]) .jobs__more { height: 0; }
+html.js .jobs li:not([data-open]) .jobs__more > div { visibility: hidden; }
 .subhead { margin: 64px 0 20px; font-family: var(--font-display); font-size: 1.75rem; line-height: 1.2; }
 .orgs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px 24px; }
 .orgs h4 { margin-top: 14px; font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
@@ -433,7 +454,7 @@ html.js .jobs li:not([data-open]) .jobs__more > div { visibility: hidden; transi
 /* ── Contact ── */
 .contact { display: grid; grid-template-columns: minmax(0, 1fr); }
 html.js .contact { min-height: calc(100dvh - var(--row) - 104px - 97px); padding-right: min(36vw, 50vh); }
-.contact__zeus { position: absolute; right: 0; bottom: 0; width: min(38vw, 62vh); aspect-ratio: 630 / 740; }
+.contact__david { position: absolute; right: 0; bottom: 0; width: min(38vw, 62vh); aspect-ratio: 630 / 740; }
 .contact .prose { max-width: 46ch; margin-top: 24px; }
 .connect { margin-top: 32px; max-width: 520px; }
 .connect label { display: block; margin-bottom: 8px; }
@@ -550,7 +571,7 @@ html.booting body::after { content: ""; position: fixed; inset: 0; z-index: 99; 
 
 @media (max-width: 1199px) {
   .panel--work .tile__lead, .tile__note { display: none; }
-  html.js .panel--about[data-state="open"] .statue--athena { transform: scale(0.8); transform-origin: 100% 100%; }
+  html.js .panel--about[data-state="open"] .statue--poseidon { transform: scale(0.8); }
 }
 
 @media (max-width: 899px) {
@@ -603,16 +624,16 @@ html.booting body::after { content: ""; position: fixed; inset: 0; z-index: 99; 
   html.js .numeral { right: 8px; bottom: 8px; width: 19vw; height: calc(18dvh - 68px); }
   html.js .panel--skills .numeral { height: calc(18dvh - 68px); }
   html.js .laurel { right: 8px; bottom: 6px; width: min(23vw, calc(18dvh - 62px)); }
-  .statue--athena { right: 0; bottom: auto; top: 14px; width: 61vw; max-width: 420px; }
-  html.js .panel--about[data-state="open"] .statue--athena { transform: translateY(66px); }
-  .panel--about[data-state="strip"] .statue--athena { transform: none; }
-  .statue--zeus { left: auto; right: -4vw; width: min(27vw, 14vh); transform: none; }
+  .statue--poseidon { right: 0; top: 14px; width: 66vw; max-width: 440px; height: auto; aspect-ratio: 1125 / 1730; }
+  html.js .panel--about[data-state="open"] .statue--poseidon { transform: translateY(66px); }
+  .panel--about[data-state="strip"] .statue--poseidon { transform: none; }
+  .statue--david { left: auto; right: -4vw; width: min(27vw, 14vh); transform: none; }
 
   .colonnade { inset: 66px var(--pad) auto; width: auto; gap: 3.4%; }
   .colonnade__col:nth-child(even) { transform: translateY(14px); }
 
-  /* About: Athena on top, the text slides over her */
-  html.js .about { max-width: none; margin: calc(min(61vw, 420px) * 1.36 - 60px) calc(-1 * var(--pad)) -64px; padding: 24px var(--pad) 64px; background: #fff; }
+  /* About: Poseidon on top, the text slides over him */
+  html.js .about { max-width: none; margin: calc(min(66vw, 440px) * 1.32 - 60px) calc(-1 * var(--pad)) -64px; padding: 24px var(--pad) 64px; background: #fff; }
   .facts { grid-template-columns: 112px 1fr; gap: 18px; }
   .statement { font-size: clamp(2.125rem, 9.4vw, 3.25rem); }
 
@@ -627,6 +648,7 @@ html.booting body::after { content: ""; position: fixed; inset: 0; z-index: 99; 
 
   .columns { grid-template-columns: 1fr; gap: 36px; margin-top: 36px; }
   .jobs h3 button { grid-template-columns: 1fr; gap: 3px; }
+  .jobs__more > div { grid-template-columns: 1fr; padding-right: 0; }
   .jobs__role { font-size: 1.375rem; }
   .jobs__when { text-align: left; }
   .orgs { grid-template-columns: 1fr; }
@@ -635,7 +657,7 @@ html.booting body::after { content: ""; position: fixed; inset: 0; z-index: 99; 
 
   html.js .contact { min-height: 0; padding-right: 0; }
   .contact { display: block; }
-  .contact__zeus { position: static; width: 74vw; max-width: 420px; margin: 24px auto -64px; }
+  .contact__david { position: static; width: 74vw; max-width: 420px; margin: 24px auto -64px; }
   .connect > div { flex-direction: column; }
   .connect input { flex: none; }
 
@@ -651,6 +673,11 @@ html.booting body::after { content: ""; position: fixed; inset: 0; z-index: 99; 
   .gate__welcome { max-width: none; right: 20px; }
   .gate__hail { font-size: clamp(3.25rem, 17vw, 6rem); }
   .gate__log { font-size: 0.75rem; }
+}
+
+/* no room for the caption between the title and the figure */
+@media (max-height: 739px) {
+  .tile__note { display: none; }
 }
 
 /* on short phones there is no room beside the titles */

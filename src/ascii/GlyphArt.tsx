@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { FONT, GlyphField, loadImage } from "./glyph.ts";
+import { FONT, GlyphField, glitchAt, loadImage } from "./glyph.ts";
 
 export const DISPLAY_FONT = '"GFS Didot", "Times New Roman", serif';
 
@@ -12,6 +12,13 @@ const INKS = {
   bronze: ["#d9c09a", "#c29a62", "#a87b3d", "#8a5e26", "#6b4617"]
 };
 
+/** The fringes of a glitch: sea light and bronze, kept inside the palette. */
+const SPLIT: Record<keyof typeof INKS, [string, string]> = {
+  ink: ["#1b9fe0", "#c98a3a"],
+  light: ["#6fdcff", "#e8b877"],
+  bronze: ["#17409b", "#e0a04a"]
+};
+
 type Paint = (g: CanvasRenderingContext2D, w: number, h: number) => void;
 
 interface Props {
@@ -22,6 +29,10 @@ interface Props {
   paint?: Paint;
   inks?: keyof typeof INKS;
   size?: number;
+  /** Letter size as a share of the box width instead, for a picture whose detail has to survive on a phone. */
+  grain?: number;
+  /** Size of the pieces a glitch breaks off, 1 being normal. */
+  chop?: number;
   wash?: number;
   gamma?: number;
   black?: number;
@@ -52,8 +63,8 @@ function fonts() {
 }
 
 /** A picture made of letters. It is carved out of a block of text when it first appears, answers the
-    pointer, and every few seconds a wave runs through it. Purely decorative, so hidden from screen readers. */
-export default function GlyphArt({ src, photo, paint, inks = "ink", size = 7, wash = 0.5, gamma = 0.9, black = 0.06, white = 0.8, fit = "contain", align = [0.5, 1], play = true, still, onCount, className = "" }: Props) {
+    pointer, and glitches every few seconds. Purely decorative, so hidden from screen readers. */
+export default function GlyphArt({ src, photo, paint, inks = "ink", size = 7, grain, chop, wash = 0.5, gamma = 0.9, black = 0.06, white = 0.8, fit = "contain", align = [0.5, 1], play = true, still, onCount, className = "" }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const field = useRef<GlyphField | null>(null);
@@ -77,7 +88,7 @@ export default function GlyphArt({ src, photo, paint, inks = "ink", size = 7, wa
       if (dead || !w || !h || (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 2)) return;
       lastW = w;
       lastH = h;
-      const f = new GlyphField(canvasRef.current!, { size, inks: INKS[inks], wash, gamma, black, white });
+      const f = new GlyphField(canvasRef.current!, { size: grain ? Math.max(window.devicePixelRatio >= 2 ? 3.6 : 4.2, Math.min(size, w * grain)) : size, chop, inks: INKS[inks], split: SPLIT[inks], wash, gamma, black, white });
       f.build(w, h, window.devicePixelRatio, (g, W, H) => {
         if (paint) return paint(g, w, h);
         if (!img) return;
@@ -106,7 +117,7 @@ export default function GlyphArt({ src, photo, paint, inks = "ink", size = 7, wa
       clearTimeout(timer);
       ro.disconnect();
     };
-  }, [src, photo, paint, inks, size, wash, gamma, black, white, fit, ax, ay]);
+  }, [src, photo, paint, inks, size, grain, chop, wash, gamma, black, white, fit, ax, ay]);
 
   // Animate, but only while it is on screen and something is moving.
   useEffect(() => {
@@ -124,7 +135,7 @@ export default function GlyphArt({ src, photo, paint, inks = "ink", size = 7, wa
     let settled = false;
     let pointer: { x: number; y: number } | null = null;
     const t0 = (startedAt.current ??= performance.now());
-    // each picture waves at its own moment
+    // each picture glitches at its own moment
     const offset = el.offsetLeft * 7 + el.offsetTop * 3;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
@@ -132,10 +143,10 @@ export default function GlyphArt({ src, photo, paint, inks = "ink", size = 7, wa
       last = now;
       const age = now - t0;
       const clock = age + offset;
-      const waving = clock % 11000 < 5300;
-      if (settled && !waving && !pointer) return;
+      const glitching = glitchAt(clock) > 0;
+      if (settled && !glitching && !pointer) return;
       const carving = f.frame({ age, clock, pointer });
-      settled = !carving && !waving && !pointer;
+      settled = !carving && !glitching && !pointer;
     };
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting === visible) return;
@@ -170,8 +181,15 @@ export default function GlyphArt({ src, photo, paint, inks = "ink", size = 7, wa
 /** A photo that starts as letters and is then uncovered. With a mouse, hovering brings the letters back. */
 export function GlyphPhoto({ src, alt, active, delay = 500, size = 6, width, height, className = "" }: { src: string; alt: string; active: boolean; delay?: number; size?: number; width: number; height: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [cut, setCut] = useState(false);
   const [seen, setSeen] = useState(false);
   const [shown, setShown] = useState(false);
+  // cutting the letters takes a few frames, so it is done once the panel has opened and before the photo scrolls into view
+  useEffect(() => {
+    if (!active || cut) return;
+    const t = setTimeout(() => setCut(true), 1000 + ref.current!.offsetLeft / 4);
+    return () => clearTimeout(t);
+  }, [active, cut]);
   useEffect(() => {
     if (!active || seen) return;
     const io = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), { threshold: 0.35 });
@@ -187,7 +205,7 @@ export function GlyphPhoto({ src, alt, active, delay = 500, size = 6, width, hei
   return (
     <div ref={ref} className={`glyph-photo ${className}`} data-shown={shown || undefined} style={{ aspectRatio: `${width} / ${height}` }}>
       <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
-      {seen && <GlyphArt src={src} photo fit="cover" align={[0.5, 0.5]} size={size} wash={0.6} gamma={1} black={0.12} white={0.95} still />}
+      {(cut || seen) && <GlyphArt src={src} photo fit="cover" align={[0.5, 0.5]} size={size} wash={0.6} gamma={1} black={0.12} white={0.95} still />}
     </div>
   );
 }

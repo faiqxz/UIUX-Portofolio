@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import GlyphArt, { GlyphPhoto, laurel, letter } from "./ascii/GlyphArt.tsx";
+import Jobs from "./components/Jobs.tsx";
+import Out from "./components/Out.tsx";
+import Portrait from "./components/Portrait.tsx";
 import Cursor from "./components/Cursor.tsx";
 import Gate, { gateWillPlay } from "./components/Gate.tsx";
 import ProjectViewer from "./components/ProjectViewer.tsx";
 import WorkGrid, { Colonnade } from "./components/Work.tsx";
 import { useRoute, type PanelId } from "./route.ts";
 import { startSmoothScroll } from "./smoothScroll.ts";
-import { AWARDS, CREDENTIALS, EXPERIENCE, LINKS, ORGANIZATIONS, PROJECTS, PUBLICATIONS, SKILLS, STATUES } from "./content.ts";
+import { AWARDS, CREDENTIALS, LINKS, ORGANIZATIONS, PROJECTS, PUBLICATIONS, SKILLS, STATUES } from "./content.ts";
 
 /*
   The whole site is one screen: six panels set like the metopes of a Doric frieze. Opening a panel lets
@@ -33,15 +36,6 @@ function Words({ text, className = "" }: { text: string; className?: string }) {
   );
 }
 
-function Out({ href, children, className = "link" }: { href: string; children: React.ReactNode; className?: string }) {
-  const external = !href.startsWith("mailto:");
-  return (
-    <a href={href} className={className} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-      {children}
-    </a>
-  );
-}
-
 interface PanelProps {
   id: PanelId;
   letter: string;
@@ -57,7 +51,6 @@ export default function App() {
   const [gate, setGate] = useState(gateWillPlay);
   const [ready, setReady] = useState(() => !gateWillPlay());
   const [letters, setLetters] = useState(0);
-  const [job, setJob] = useState(0);
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const last = useRef<PanelId | null>(null);
@@ -137,9 +130,11 @@ export default function App() {
           tile: (
             <>
               <p className="tile__lead">Design engineer for UI/UX, frontend and AI</p>
-              <GlyphArt src={STATUES.athena} className="statue statue--athena" align={[1, 1]} play={ready} onCount={setLetters} />
+              <GlyphArt src={STATUES.poseidon} className="statue statue--poseidon" size={4.4} grain={0.0108} chop={0.4} align={[1, 1]} play={ready} onCount={setLetters} />
               <p className="tile__note" aria-hidden="true">
-                Athena, goddess of craft,
+                Poseidon,
+                <br />
+                god of the sea,
                 <br />
                 in {letters ? letters.toLocaleString("en-US") : "several thousand"} letters
               </p>
@@ -161,7 +156,7 @@ export default function App() {
                 </Out>
               </div>
               <div className="facts">
-                <GlyphPhoto src={LINKS.portrait} alt="Portrait of Al Ikhsan Faiq" width={800} height={800} size={5} active={current === "about"} delay={1100} className="facts__photo" />
+                <Portrait active={current === "about"} />
                 <dl>
                   <div>
                     <dt>Based in</dt>
@@ -173,7 +168,7 @@ export default function App() {
                   </div>
                   <div>
                     <dt>Now</dt>
-                    <dd>Frontend developer on the medical record system of RS UMMI</dd>
+                    <dd>Frontend developer and UI/UX designer at RS UMMI, Bogor</dd>
                   </div>
                 </dl>
               </div>
@@ -239,40 +234,14 @@ export default function App() {
               <p className="tile__foot">
                 Now at RS UMMI,
                 <br />
-                frontend developer
+                frontend and UI/UX
               </p>
               <GlyphArt paint={letter("Δ")} size={8} className="numeral" play={ready} />
             </>
           ),
           children: (
             <>
-              <ol className="jobs">
-                {EXPERIENCE.map((x, i) => {
-                  const isOpen = job === i;
-                  return (
-                    <li key={x.role} className="rise" style={{ "--i": i } as React.CSSProperties} data-open={isOpen || undefined}>
-                      <h3>
-                        <button type="button" aria-expanded={isOpen} onClick={() => setJob(isOpen ? -1 : i)}>
-                          <span className="jobs__role">{x.role}</span>
-                          <span className="jobs__org">{x.company}</span>
-                          <span className="jobs__when">{x.period.replace("-", "to")}</span>
-                        </button>
-                      </h3>
-                      <div className="jobs__more">
-                        <div>
-                          <p className="prose">{x.description}</p>
-                          <p className="jobs__result">{x.metrics}</p>
-                          {x.link && (
-                            <p>
-                              <Out href={x.link}>{x.link.replace(/^https?:\/\/|\/$/g, "")}</Out>
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
+              <Jobs />
               <h3 className="subhead">On campus</h3>
               <div className="orgs">
                 {ORGANIZATIONS.map(o => (
@@ -360,7 +329,7 @@ export default function App() {
           tile: (
             <>
               <p className="tile__lead">Available for hire</p>
-              <GlyphArt src={STATUES.zeus} inks="light" gamma={1.1} black={0.04} white={0.95} size={6} className="statue statue--zeus" play={ready} />
+              <GlyphArt src={STATUES.david} inks="light" gamma={1} black={0.04} white={0.95} size={5.5} grain={0.0175} className="statue statue--david" play={ready} />
             </>
           ),
           children: (
@@ -393,11 +362,11 @@ export default function App() {
                   </li>
                 </ul>
                 <p className="colophon">
-                  © {new Date().getFullYear()} Al Ikhsan Faiq. Set in GFS Didot and Commissioner. The statues are drawn live from public-domain photographs on Wikimedia Commons: the Athena of Velletri (Marie-Lan
-                  Nguyen), the Rondanini Medusa and the Zeus of Otricoli.
+                  © {new Date().getFullYear()} Al Ikhsan Faiq. Set in GFS Didot and Commissioner. Poseidon is drawn live from artwork on Pngtree, Michelangelo's David
+                  from an edited photograph, and the Rondanini Medusa from a public-domain photograph on Wikimedia Commons.
                 </p>
               </div>
-              {current === "contact" && <GlyphArt src={STATUES.zeus} inks="light" gamma={1.1} black={0.04} white={0.95} size={7} align={[1, 1]} className="contact__zeus" play={ready} />}
+              {current === "contact" && <GlyphArt src={STATUES.david} inks="light" gamma={1} black={0.04} white={0.95} size={5.5} grain={0.0175} align={[1, 1]} className="contact__david" play={ready} />}
             </div>
           )
         })}
